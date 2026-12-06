@@ -4,7 +4,7 @@
 
 From Hunar to Identity. From Identity to Opportunity.
 
-**[Open the live Vercel demo](https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/)**
+**[Open the live Vercel demo](https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/)** (<https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/>)
 Built by **Shardul Chaudhar** for **PromptWars × HackAegis × DYPTC 2026**.
 
 [![Live demo on Vercel](https://img.shields.io/badge/Demo-Vercel-172b32)](https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/)
