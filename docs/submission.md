@@ -1,7 +1,9 @@
 # Submission checklist
 
-The supplied brief describes a public GitHub repository smaller than 10 MB with exactly one branch and submission via Hack2skill → Prompt Wars → Submissions. It states a maximum of three attempts. A public search on 6 December 2026 identified other PromptWars events but did not establish the HackAegis × DYPTC event rules or deadline. Verify the event-specific instructions and deadline in the portal before publishing or submitting. [Hack2skill event portal](https://hack2skill.com/)
+The latest instructions allow **a maximum of two submission attempts**. Submit the public GitHub repository link with the complete project source on exactly one branch. The repository must be smaller than 10 MB. The README covers the chosen vertical, personas, decision logic, how the solution works, and its assumptions.
 
-Use the exact event listing to verify public visibility, source size, branch count and any deployment URL requirement. After creating a remote, verify it in a signed-out browser and inspect remote branches with `git ls-remote --heads origin`. Locally, `git status --short`, `git branch --list`, `git count-objects -vH` and `git ls-files` report workspace and tracked-source status. Source size and Git object size do not independently establish portal acceptance.
+The latest instructions reference a separate submission guide without providing its URL. Confirm the submission steps and deadline in the event portal before using an attempt. [Hack2skill event portal](https://hack2skill.com/)
 
-Publish only the prototype source, lockfile, local illustration and documentation. Exclude private challenge material, local demo data, credentials, dependencies and build artifacts. This workspace has not been pushed, deployed or submitted.
+For preflight, view the repository while signed out, verify that the remote exposes only `main` with `git ls-remote --heads origin`, and check GitHub's repository size. Locally, `git status --short`, `git branch --list`, `git count-objects -vH` and `git ls-files` report workspace and tracked-source status.
+
+The repository contains the prototype source, npm lockfile, local illustration, tests and documentation. Dependencies, build output, the local environment and the master prompt are excluded. The project is pushed to GitHub. The hackathon submission still requires the portal step.

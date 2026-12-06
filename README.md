@@ -6,6 +6,18 @@ From Hunar to Identity. From Identity to Opportunity.
 
 KAAM-SETU helps fictional skilled workers turn a description of their trade into an editable professional profile. Workers choose what to share, add project evidence and create a QR skill passport. Customers find workers by skill and city, review explainable matches and run a complete hiring workflow.
 
+## Chosen vertical and approach
+
+**Social Impact | Workforce Technology | Employment & Skill Digitization.** The primary persona is a skilled informal worker who relies on referrals and wants a professional identity they control. The customer persona needs to find local workers with relevant skills and assess the provenance of their work examples.
+
+The assistant uses the selected language and the worker or job description to suggest editable fields. Job suitability uses required-skill coverage (50%), trade (20%), city (15%), and availability (15%). Work evidence stays separate from the score so a newcomer can rank alongside an experienced worker. Customers review fair-work warnings and confirm hiring decisions.
+
+### Assumptions
+
+- The prototype uses fictional personas and one browser's storage. Newly created profiles stay local to the browser and origin.
+- Trade, skill and city rules cover a curated set of examples in English, Hindi and Marathi. Workers and customers review the suggested fields before saving.
+- Experience and availability are self-reported. Portfolio images illustrate projects, and all confirmations and verification examples are fictional.
+
 ## Run locally
 
 Use Node.js 20.19+, 22.12+, or a newer supported version, and npm.
