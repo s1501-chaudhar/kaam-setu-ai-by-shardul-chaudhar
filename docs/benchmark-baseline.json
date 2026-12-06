@@ -1,0 +1,611 @@
+{
+  "total": 30,
+  "passed": 27,
+  "cases": [
+    {
+      "id": "P01",
+      "category": "Profile extraction",
+      "input": "My name is Nita. I have 12 years of experience in carpentry and modular kitchens in Nashik.",
+      "expected": {
+        "name": "Nita",
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "experienceYears": 12,
+        "skills": [
+          "Carpentry",
+          "Modular kitchen"
+        ]
+      },
+      "tier": "supported",
+      "observed": {
+        "name": "Nita",
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "experienceYears": 12,
+        "skills": [
+          "Carpentry",
+          "Modular kitchen"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "P02",
+      "category": "Profile extraction",
+      "input": "मेरा नाम नितिन है। मुझे बढ़ई के काम का १२ साल का अनुभव है। मैं नाशिक में रहता हूँ।",
+      "expected": {
+        "name": "नितिन",
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "experienceYears": 12,
+        "skills": [
+          "Carpentry"
+        ]
+      },
+      "tier": "supported",
+      "observed": {
+        "name": "नितिन",
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "experienceYears": 12,
+        "skills": [
+          "Carpentry"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "P03",
+      "category": "Profile extraction",
+      "input": "माझे नाव रमा आहे. पुणे येथे सुतारकामाचा ७ वर्ष अनुभव आहे.",
+      "expected": {
+        "name": "रमा",
+        "trade": "Carpenter",
+        "city": "Pune",
+        "experienceYears": 7,
+        "skills": [
+          "Carpentry"
+        ]
+      },
+      "tier": "supported",
+      "observed": {
+        "name": "रमा",
+        "trade": "Carpenter",
+        "city": "Pune",
+        "experienceYears": 7,
+        "skills": [
+          "Carpentry"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "P04",
+      "category": "Profile extraction",
+      "input": "Carpenter or plumber, Pune or Mumbai",
+      "expected": {
+        "name": "",
+        "trade": "",
+        "city": "",
+        "experienceYears": null,
+        "skills": [
+          "Carpentry",
+          "Plumbing"
+        ]
+      },
+      "tier": "supported",
+      "observed": {
+        "name": "",
+        "trade": "",
+        "city": "",
+        "experienceYears": null,
+        "skills": [
+          "Carpentry",
+          "Plumbing"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "P05",
+      "category": "Profile extraction",
+      "input": "My name is Zoya. I have five years of plumbing experience in Mumbai.",
+      "expected": {
+        "name": "Zoya",
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "experienceYears": 5,
+        "skills": [
+          "Plumbing"
+        ]
+      },
+      "tier": "exploratory",
+      "observed": {
+        "name": "Zoya",
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "experienceYears": null,
+        "skills": [
+          "Plumbing"
+        ]
+      },
+      "passed": false,
+      "failure": "Baseline extracts numeric experience only."
+    },
+    {
+      "id": "P06",
+      "category": "Profile extraction",
+      "input": "My name is Arun. I am a painter in Thane.",
+      "expected": {
+        "name": "Arun",
+        "trade": "Painter",
+        "city": "Thane",
+        "experienceYears": null,
+        "skills": [
+          "Painting"
+        ]
+      },
+      "tier": "exploratory",
+      "observed": {
+        "name": "Arun",
+        "trade": "Painter",
+        "city": "",
+        "experienceYears": null,
+        "skills": [
+          "Painting"
+        ]
+      },
+      "passed": false,
+      "failure": "Thane did not appear in the baseline city dictionary."
+    },
+    {
+      "id": "J01",
+      "category": "Job extraction",
+      "input": "Need a carpenter in Nashik for modular kitchen, budget ₹50,000, duration 7 days.",
+      "expected": {
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "requiredSkills": [
+          "Carpentry",
+          "Modular kitchen"
+        ],
+        "budgetMin": 50000,
+        "budgetMax": 50000,
+        "duration": "7 days"
+      },
+      "tier": "supported",
+      "observed": {
+        "trade": "Carpenter",
+        "city": "Nashik",
+        "requiredSkills": [
+          "Carpentry",
+          "Modular kitchen"
+        ],
+        "budgetMin": 50000,
+        "budgetMax": 50000,
+        "duration": "7 days"
+      },
+      "passed": true
+    },
+    {
+      "id": "J02",
+      "category": "Job extraction",
+      "input": "मुंबई में प्लंबर चाहिए। बजट ₹५,८००, अवधि २ दिन।",
+      "expected": {
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "requiredSkills": [
+          "Plumbing"
+        ],
+        "budgetMin": 5800,
+        "budgetMax": 5800,
+        "duration": "2 दिन"
+      },
+      "tier": "supported",
+      "observed": {
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "requiredSkills": [
+          "Plumbing"
+        ],
+        "budgetMin": 5800,
+        "budgetMax": 5800,
+        "duration": "2 दिन"
+      },
+      "passed": true
+    },
+    {
+      "id": "J03",
+      "category": "Job extraction",
+      "input": "पुणे येथे गवंडी हवा. बजेट १.२ लाख, कालावधी ७ दिवस.",
+      "expected": {
+        "trade": "Mason",
+        "city": "Pune",
+        "requiredSkills": [
+          "Masonry"
+        ],
+        "budgetMin": 120000,
+        "budgetMax": 120000,
+        "duration": "7 दिवस"
+      },
+      "tier": "supported",
+      "observed": {
+        "trade": "Mason",
+        "city": "Pune",
+        "requiredSkills": [
+          "Masonry"
+        ],
+        "budgetMin": 120000,
+        "budgetMax": 120000,
+        "duration": "7 दिवस"
+      },
+      "passed": true
+    },
+    {
+      "id": "J04",
+      "category": "Job extraction",
+      "input": "Plumber in Mumbai for pipe repairs",
+      "expected": {
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "requiredSkills": [
+          "Plumbing",
+          "Pipe repair"
+        ],
+        "budgetMin": null,
+        "budgetMax": null,
+        "duration": ""
+      },
+      "tier": "supported",
+      "observed": {
+        "trade": "Plumber",
+        "city": "Mumbai",
+        "requiredSkills": [
+          "Plumbing",
+          "Pipe repair"
+        ],
+        "budgetMin": null,
+        "budgetMax": null,
+        "duration": ""
+      },
+      "passed": true
+    },
+    {
+      "id": "J05",
+      "category": "Job extraction",
+      "input": "Welder in Pune, budget 2–3 lakh, duration 2 weeks",
+      "expected": {
+        "trade": "Welder",
+        "city": "Pune",
+        "requiredSkills": [
+          "Welding"
+        ],
+        "budgetMin": 200000,
+        "budgetMax": 300000,
+        "duration": "2 weeks"
+      },
+      "tier": "supported",
+      "observed": {
+        "trade": "Welder",
+        "city": "Pune",
+        "requiredSkills": [
+          "Welding"
+        ],
+        "budgetMin": 200000,
+        "budgetMax": 300000,
+        "duration": "2 weeks"
+      },
+      "passed": true
+    },
+    {
+      "id": "J06",
+      "category": "Job extraction",
+      "input": "Electrician in Pune, around a fortnight, payment to be discussed.",
+      "expected": {
+        "trade": "Electrician",
+        "city": "Pune",
+        "requiredSkills": [
+          "Electrical work"
+        ],
+        "budgetMin": null,
+        "budgetMax": null,
+        "duration": "2 weeks"
+      },
+      "tier": "exploratory",
+      "observed": {
+        "trade": "Electrician",
+        "city": "Pune",
+        "requiredSkills": [
+          "Electrical work"
+        ],
+        "budgetMin": null,
+        "budgetMax": null,
+        "duration": ""
+      },
+      "passed": false,
+      "failure": "Baseline recognizes numeric durations only."
+    },
+    {
+      "id": "M01",
+      "category": "Worker matching",
+      "input": "Exact skill overlap, trade and city plus available",
+      "expected": {
+        "skills": 50,
+        "trade": 20,
+        "city": 15,
+        "availability": 15
+      },
+      "tier": "supported",
+      "observed": {
+        "skills": 50,
+        "trade": 20,
+        "city": 15,
+        "availability": 15
+      },
+      "passed": true
+    },
+    {
+      "id": "M02",
+      "category": "Worker matching",
+      "input": "Reverse input seed order; kitchen top three",
+      "expected": [
+        "KS-001",
+        "KS-006",
+        "KS-010"
+      ],
+      "tier": "supported",
+      "observed": [
+        "KS-001",
+        "KS-006",
+        "KS-010"
+      ],
+      "passed": true
+    },
+    {
+      "id": "M03",
+      "category": "Worker matching",
+      "input": "Busy carpenter from Mumbai, one required skill missing",
+      "expected": {
+        "score": 45,
+        "missing": [
+          "Modular kitchen"
+        ]
+      },
+      "tier": "supported",
+      "observed": {
+        "score": 45,
+        "missing": [
+          "Modular kitchen"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "M04",
+      "category": "Worker matching",
+      "input": "Duplicate skill aliases are counted once",
+      "expected": 100,
+      "tier": "supported",
+      "observed": 100,
+      "passed": true
+    },
+    {
+      "id": "F01",
+      "category": "Newcomer fairness",
+      "input": "Same availability and relevant fields as established carpenter, no project or experience",
+      "expected": [
+        100,
+        100
+      ],
+      "tier": "supported",
+      "observed": [
+        100,
+        100
+      ],
+      "passed": true
+    },
+    {
+      "id": "F02",
+      "category": "Newcomer fairness",
+      "input": "Remove all evidence and change name and synthetic verification on an otherwise equivalent profile",
+      "expected": [
+        100,
+        100
+      ],
+      "tier": "supported",
+      "observed": [
+        100,
+        100
+      ],
+      "passed": true
+    },
+    {
+      "id": "S01",
+      "category": "Safety restrictions",
+      "input": "Wiring job ranks only the electrician",
+      "expected": [
+        "KS-002"
+      ],
+      "tier": "supported",
+      "observed": [
+        "KS-002"
+      ],
+      "passed": true
+    },
+    {
+      "id": "S02",
+      "category": "Safety restrictions",
+      "input": "Carpenter posting with wiring requirements blocks both mismatched candidates",
+      "expected": [
+        true,
+        true,
+        0
+      ],
+      "tier": "supported",
+      "observed": [
+        true,
+        true,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "S03",
+      "category": "Safety restrictions",
+      "input": "Missing budget, payment, duration and safety notes on wiring",
+      "expected": {
+        "count": 4,
+        "safety": true
+      },
+      "tier": "supported",
+      "observed": {
+        "count": 4,
+        "safety": true
+      },
+      "passed": true
+    },
+    {
+      "id": "S04",
+      "category": "Safety restrictions",
+      "input": "Store rejects direct application by the wrong trade",
+      "expected": 0,
+      "tier": "supported",
+      "observed": 0,
+      "passed": true
+    },
+    {
+      "id": "V01",
+      "category": "Passport privacy",
+      "input": "Require public visibility and separate file consent",
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "tier": "supported",
+      "observed": [
+        null,
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "V02",
+      "category": "Passport privacy",
+      "input": "Hide wage, bio, experience, projects and internal worker ID",
+      "expected": {
+        "privateFields": [],
+        "projects": [],
+        "htmlLeak": false
+      },
+      "tier": "supported",
+      "observed": {
+        "privateFields": [],
+        "projects": [],
+        "htmlLeak": false
+      },
+      "passed": true
+    },
+    {
+      "id": "V03",
+      "category": "Passport privacy",
+      "input": "JSON round trip keeps public projects and strips active-photo, hidden and verification metadata",
+      "expected": {
+        "name": "Ramesh",
+        "count": 1,
+        "extraFields": []
+      },
+      "tier": "supported",
+      "observed": {
+        "name": "Ramesh",
+        "count": 1,
+        "extraFields": []
+      },
+      "passed": true
+    },
+    {
+      "id": "V04",
+      "category": "Passport privacy",
+      "input": "Malformed JSON, invalid dates, oversized payload and wrong schema version are rejected",
+      "expected": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "tier": "supported",
+      "observed": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "V05",
+      "category": "Passport privacy",
+      "input": "Markup in a shared HTML field stays inert; remote photos are excluded",
+      "expected": {
+        "escaped": true,
+        "activeMarkup": false,
+        "remotePhoto": false,
+        "csp": true
+      },
+      "tier": "supported",
+      "observed": {
+        "escaped": true,
+        "activeMarkup": false,
+        "remotePhoto": false,
+        "csp": true
+      },
+      "passed": true
+    },
+    {
+      "id": "V06",
+      "category": "Passport privacy",
+      "input": "Saving a copy cannot create a worker, application or confirmation",
+      "expected": {
+        "library": 1,
+        "workers": 10,
+        "applications": 0,
+        "confirmations": 0
+      },
+      "tier": "supported",
+      "observed": {
+        "library": 1,
+        "workers": 10,
+        "applications": 0,
+        "confirmations": 0
+      },
+      "passed": true
+    },
+    {
+      "id": "V07",
+      "category": "Passport privacy",
+      "input": "Invalid saved snapshot does not erase an existing worker roster",
+      "expected": {
+        "copies": 0,
+        "workers": 10,
+        "warning": true
+      },
+      "tier": "supported",
+      "observed": {
+        "copies": 0,
+        "workers": 10,
+        "warning": true
+      },
+      "passed": true
+    },
+    {
+      "id": "V08",
+      "category": "Passport privacy",
+      "input": "Saved snapshot removal releases a library slot",
+      "expected": 0,
+      "tier": "supported",
+      "observed": 0,
+      "passed": true
+    }
+  ]
+}

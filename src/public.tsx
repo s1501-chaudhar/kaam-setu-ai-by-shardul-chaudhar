@@ -98,7 +98,7 @@ export function Passport({ publicView = false }: { publicView?: boolean }) {
         <span role="status">{copyResult.url === url.href ? copyResult.message : ''}</span></div>
     </section>
     {!publicView && <PassportExports key={JSON.stringify(worker)} worker={worker} portfolios={state.portfolios}/>}
-    <section className="section"><h2>Work evidence</h2>{worker.publicFields.portfolio && worker.syntheticVerification && <p className="badge amber">Simulated verification · fictional fixture</p>}<p className="quiet">Images illustrate a project. They cannot establish skill, authorship, safety or quality.</p>
+    <section className="section"><h2>Work evidence</h2><p className="quiet">Images illustrate a project. They cannot establish skill, authorship, safety or quality.</p>
       {items.length ? <div className="grid two">{items.map(item => <PortfolioCard key={item.id} item={item}/>)}</div> : <Empty title="No public portfolio entries"/>}
       {confirmations.map(c => <article className="card confirmation" key={c.id}><BadgeCheck size={21}/><div><h3>Customer-confirmed (demo)</h3><p>{c.note} {state.customers.find(customer => customer.id === c.customerId)?.displayName} · {formatDate(c.confirmedAt)} · {c.jobId}</p></div></article>)}
     </section>

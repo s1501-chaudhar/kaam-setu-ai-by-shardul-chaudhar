@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BriefcaseBusiness, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { aiLabel, Confirm, Empty, Field, formatDate, PageHead, useStore } from './app'
@@ -10,7 +10,6 @@ import { FairWork, JobFacts, MatchDetails, TradeSelect } from './work-ui'
 
 function evidence(state: State, worker: Worker) {
   if (!worker.publicFields.portfolio) return 'Claimed by worker'
-  if (worker.syntheticVerification) return 'Simulated verification · fictional fixture'
   if (state.confirmations.some(c => c.workerId === worker.id)) return 'Customer-confirmed (demo)'
   if (state.portfolios.some(p => p.workerId === worker.id && (p.before || p.after))) return 'Portfolio attached · unverified'
   return 'Claimed by worker'
@@ -35,7 +34,7 @@ export function CustomerDashboard() {
       <Link className="button secondary" to={'/customer/jobs/' + job.id}>Manage job</Link>
     </article>)}</div> : <Empty title="No jobs yet"><Link to="/customer/jobs/new">Post your first job</Link></Empty>}</section>
     <div className="grid two section">
-      <section><h2>Shortlisted candidates</h2>{shortlist.length ? <div className="card pad">{shortlist.map(a => <p key={a.id}>{state.workers.find(w => w.id === a.workerId)?.name} · <Link to={'/customer/jobs/' + a.jobId}>{jobs.find(j => j.id === a.jobId)?.title}</Link></p>)}</div> : <Empty title="No shortlisted candidates"/>}</section>
+      <section><h2>Shortlisted candidates</h2>{shortlist.length ? <div className="card pad">{shortlist.map(a => <p key={a.id}>{state.workers.find(w => w.id === a.workerId && w.consent)?.name ?? 'Private applicant'} · <Link to={'/customer/jobs/' + a.jobId}>{jobs.find(j => j.id === a.jobId)?.title}</Link></p>)}</div> : <Empty title="No shortlisted candidates"/>}</section>
       <section><h2>Recent activity</h2>{applications.length ? <div className="card pad">{applications.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6).map(a => <p key={a.id}><span className="capitalize">{a.status}</span> · {jobs.find(j => j.id === a.jobId)?.title} · {formatDate(a.updatedAt)}</p>)}</div> : <Empty title="No hiring activity yet"/>}</section>
     </div>
   </>
@@ -93,6 +92,8 @@ export function JobEditor({ job, cancel }: { job?: Job; cancel?: () => void }) {
   const [skills, setSkills] = useState(draft.requiredSkills.join(', '))
   const [error, setError] = useState('')
   const [reason, setReason] = useState('')
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (editing) reviewHeading.current?.focus() }, [editing])
   function set<K extends keyof JobDraft>(key: K, value: JobDraft[K]) { setDraft(current => ({ ...current, [key]: value })) }
   return <>
     <PageHead eyebrow="CUSTOMER SPACE" title={job ? 'Edit job terms' : 'Post a job'} text="Describe the project, then review the terms before publishing locally."/>
@@ -119,7 +120,7 @@ export function JobEditor({ job, cancel }: { job?: Job; cancel?: () => void }) {
       if (job) cancel?.()
       else navigate('/customer/jobs/' + id)
     }}>
-      <h2>Review job details</h2>{reason && <p className="notice">{reason}</p>}
+      <h2 ref={reviewHeading} tabIndex={-1}>Review job details</h2>{reason && <p className="notice">{reason}</p>}
       <div className="grid two fields">
         <Field label="Job title"><input required maxLength={100} value={draft.title} onChange={e => set('title', e.target.value)}/></Field>
         <Field label="Trade"><TradeSelect required value={draft.trade} onChange={value => set('trade', value)}/></Field>
@@ -149,7 +150,7 @@ export function JobDetail() {
   if (editId === id && job.status === 'open') return <JobEditor key={id} job={job} cancel={() => setEditId('')}/>
   const applications = state.applications.filter(a => a.jobId === job.id)
   const visible = state.workers.filter(w => w.consent)
-  const ranked = rank(visible, job).filter(result => result.points.trade || result.matched.length)
+  const ranked = rank(visible, job).filter(result => result.relevant)
   const excluded = visible.filter(w => match(w, job).blocked)
   const mismatch = visible.find(worker => {
     const result = match(worker, job)

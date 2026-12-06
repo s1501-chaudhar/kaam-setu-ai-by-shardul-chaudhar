@@ -41,3 +41,12 @@ Executed on 6 December 2026.
 | Existing browser flow | Onboarding, project upload, discovery, application, shortlist, hire, completion, reload and reset passed again. Simulated microphone denial and unavailable storage still showed fallback feedback. |
 
 Chrome and axe-core ran from a temporary local driver. These checks do not constitute full WCAG conformance or Windows, live speech, screen reader, or physical QR testing. GitHub Pages was exercised locally under a matching subpath. Running the cloud workflow remains a separate deployment step.
+
+## Final optimization · 6 December 2026
+
+- Executed `npm test`, `npm run benchmark`, `npm run typecheck`, `npm run build`, and a registry `npm audit`. No lint command is configured. Existing installed dependencies were sufficient.
+- Baseline: 51 automated tests passed, 27/30 synthetic cases matched and the build passed. Final: 63 tests passed, 42/44 synthetic cases matched and the build passed with Vite's existing React Router module-directive warnings. The audit reported zero vulnerabilities. [Benchmark comparison](benchmark.md)
+- Local Chrome verified multilingual Roman-script worker extraction, editable review, invalid and valid portfolio uploads, job extraction and editing, compare, apply, shortlist, hire, completion, reload and reset. The privacy recheck covered shortlist anonymization after revocation and restored visibility before continuing. Mocked microphone denial and unavailable localStorage exercised fallback paths.
+- Production build served locally under a repository-shaped subpath passed 60 route/viewport checks at 320, 390, 768 and 1440 px. Axe found zero automated WCAG 2.0/2.1 A/AA violations on seven routes. Offline HTML loaded its embedded image without HTTP requests. The browser generated print PDFs and verified JSON review, save, discard, removal and persistence.
+- The existing public Vercel deployment returned HTTP 200. Chrome passed 21 responsive checks plus its worker and customer flows, image and passport HTML download, direct hash navigation and refresh, local persistence, reset, and simulated microphone denial/text fallback. These checks exercised the deployed revision rather than the newer local changes.
+- Full screen-reader testing, live audio capture, physical QR scans, production-data security and real employment outcomes remain outside this validation.

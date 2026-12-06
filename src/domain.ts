@@ -80,11 +80,11 @@ export interface State {
 }
 export const trades = ['Carpenter', 'Plumber', 'Electrician', 'Painter', 'Mason', 'Welder', 'Construction labourer', 'Furniture craftsperson']
 const aliases: Record<string, string[]> = {
-  Carpentry: ['carpenter', 'carpentry', 'बढ़ई', 'बढई', 'सुतार', 'सुतारकाम', 'सुतारकामाचा', 'सुतारकामासाठी'],
-  Plumbing: ['plumber', 'plumbing', 'प्लंबर', 'नलसाजी'],
-  'Electrical work': ['electrician', 'electrical work', 'electrical', 'इलेक्ट्रीशियन', 'वीज काम'],
-  Painting: ['painting', 'painter', 'पेंटर', 'रंगकाम'],
-  Masonry: ['masonry', 'mason', 'राजमिस्त्री', 'गवंडी'],
+  Carpentry: ['carpenter', 'carpentry', 'बढ़ई', 'बढई', 'सुतार', 'सुतारकाम', 'सुतारकामाचा', 'सुतारकामासाठी', 'sutar', 'badhai'],
+  Plumbing: ['plumber', 'plumbing', 'प्लंबर', 'नलसाजी', 'नळ दुरुस्ती', 'nal fitting'],
+  'Electrical work': ['electrician', 'electrical work', 'electrical', 'इलेक्ट्रीशियन', 'वीज काम', 'bijli ka kaam', 'vij kaam'],
+  Painting: ['painting', 'painter', 'पेंटर', 'रंगकाम', 'rangkam', 'rang kaam'],
+  Masonry: ['masonry', 'mason', 'राजमिस्त्री', 'गवंडी', 'gavandi', 'raj mistri'],
   Welding: ['welding', 'welder', 'वेल्डर', 'वेल्डिंग'],
   Construction: ['construction labourer', 'construction laborer', 'construction', 'बांधकाम', 'निर्माण'],
   'Furniture making': ['furniture craftsperson', 'furniture making', 'फर्निचर'],
@@ -97,9 +97,15 @@ const aliases: Record<string, string[]> = {
 }
 const tradeSkills = Object.keys(aliases).slice(0, trades.length)
 const cityAliases: Record<string, string[]> = {
-  Nashik: ['nashik', 'nasik', 'नाशिक', 'नासिक'],
-  Pune: ['pune', 'poona', 'पुणे', 'पुणा'],
-  Mumbai: ['mumbai', 'bombay', 'मुंबई', 'मुम्बई'],
+  Nashik: ['nashik', 'nasik', 'नाशिक', 'नासिक', 'nashikmadhe', 'नाशिकमध्ये'],
+  Pune: ['pune', 'poona', 'पुणे', 'पुणा', 'punyat', 'पुण्यात'],
+  Mumbai: ['mumbai', 'bombay', 'मुंबई', 'मुम्बई', 'मुंबईत', 'mumbait'],
+  Thane: ['thane', 'ठाणे', 'ठाण्यात', 'thaney'],
+  Nagpur: ['nagpur', 'नागपूर', 'नागपुर', 'नागपुरात'],
+  Kolhapur: ['kolhapur', 'कोल्हापूर', 'कोल्हापुरात'],
+  Solapur: ['solapur', 'sholapur', 'सोलापूर', 'सोलापुरात'],
+  'Navi Mumbai': ['navi mumbai', 'new mumbai', 'नवी मुंबई', 'नवी मुंबईत'],
+  'Chhatrapati Sambhajinagar': ['chhatrapati sambhajinagar', 'aurangabad', 'छत्रपती संभाजीनगर', 'औरंगाबाद'],
 }
 export const cities = Object.keys(cityAliases)
 export const tidy = (s: string) => s.trim().replace(/\s+/g, ' ')
@@ -113,14 +119,25 @@ export function normalizeCity(city: string): string {
   return cities.find(label => cityAliases[label].some(value => normalized(value) === normalized(city))) ?? tidy(city)
 }
 export const skillList = (s: string) => [...new Set(s.split(/[,\n]/).map(normalizeSkill).filter(Boolean))]
-const detectSkills = (s: string) => Object.keys(aliases).filter(k => aliases[k].some(alias => contains(normalized(s), alias)))
+function detectSkills(input: string) {
+  const text = normalized(input)
+  return Object.keys(aliases).filter(skill => aliases[skill].some(alias => contains(text, alias)))
+}
 function detectTrade(skills: string[]) {
   const matches = trades.filter((_, i) => skills.includes(tradeSkills[i]))
   return matches.length === 1 ? matches[0] : ''
 }
 function detectCity(s: string) {
-  const matches = cities.filter(city => cityAliases[city].some(alias => contains(normalized(s), alias)))
-  return matches.length === 1 ? matches[0] : ''
+  let remaining = normalized(s)
+  const matches = new Set<string>()
+  const tokens = Object.entries(cityAliases).flatMap(([city, list]) => list.map(alias => ({ city, alias: normalized(alias) })))
+    .sort((a, b) => b.alias.length - a.alias.length)
+  for (const { city, alias } of tokens) {
+    if (!contains(remaining, alias)) continue
+    matches.add(city)
+    remaining = (' ' + remaining + ' ').replaceAll(' ' + alias + ' ', ' ').trim()
+  }
+  return matches.size === 1 ? [...matches][0] : ''
 }
 const digits = (s: string) => s.normalize('NFKC').replace(/[०-९]/g, d => String(d.charCodeAt(0) - 2406))
 export const emptyWorker = (language: Language = 'en'): WorkerDraft => ({
@@ -133,17 +150,55 @@ export const emptyJob = (): JobDraft => ({
   budgetMax: null, duration: '', paymentTerms: '', safetyNotes: '',
 })
 export interface Extraction<T> { fields: Partial<T>; missing: string[]; reasons: string[] }
+const numberWords = new Map<string, number>()
+for (const [value, words] of [
+  [0, 'zero|शून्य|shunya'], [1, 'one|एक|ek'], [2, 'two|दो|दोन|do|don'],
+  [3, 'three|तीन|teen|tin'], [4, 'four|चार|chaar|char'], [5, 'five|पाँच|पांच|पाच|paanch|panch|paach'],
+  [6, 'six|छह|सहा|chhah|saha'], [7, 'seven|सात|saat'], [8, 'eight|आठ|aath'],
+  [9, 'nine|नौ|नऊ|nau'], [10, 'ten|दस|दहा|das|daha'], [11, 'eleven|ग्यारह|अकरा'],
+  [12, 'twelve|बारह|बारा|barah|bara'], [13, 'thirteen'], [14, 'fourteen'], [15, 'fifteen|पंद्रह|पंधरा'],
+  [16, 'sixteen'], [17, 'seventeen'], [18, 'eighteen'], [19, 'nineteen'], [20, 'twenty|बीस|वीस'],
+] as const) for (const word of words.split('|')) numberWords.set(word, value)
+const quantity = String.raw`(?:\d+(?:\.\d+)?|${[...numberWords.keys()].join('|')})`
+const experienceUnits = 'years?|yrs?|साल|वर्ष(?:े)?|सालों|varsh|saal|varshe'
+const unique = <T,>(values: T[]) => [...new Set(values)]
+const toNumber = (word: string) => numberWords.get(word.toLowerCase()) ?? Number(word)
+function readExperience(input: string) {
+  const values: number[] = []
+  for (const clause of input.split(/[!?।;\n]|\.(?!\d)/u)) {
+    if (!/experience|अनुभव|anubhav/iu.test(clause)) continue
+    if (new RegExp(String.raw`${quantity}\s*[-–]\s*${quantity}`, 'iu').test(clause)) return null
+    const re = new RegExp(String.raw`(?:^|[^\p{L}\p{M}\p{N}.-])(${quantity})\s*(${experienceUnits})(?![\p{L}\p{M}])`, 'giu')
+    for (const match of clause.matchAll(re)) {
+      const before = clause.slice(0, match.index).trim()
+      if (/(?:\bnot|\bnever|less than|more than|at least|नहीं|कमी|जास्त)$/iu.test(before)) return null
+      values.push(toNumber(match[1]))
+    }
+  }
+  const candidates = unique(values)
+  return candidates.length === 1 && Number.isFinite(candidates[0]) ? candidates[0] : null
+}
+function readAvailability(input: string): Availability {
+  const text = normalized(input)
+  const busy = ['not available', 'currently busy', 'busy', 'unavailable', 'उपलब्ध नहीं', 'उपलब्ध नाही', 'व्यस्त', 'available nahi', 'available nahin', 'upalabdh nahi']
+  const hasBusy = busy.some(phrase => contains(text, phrase))
+  const positiveText = busy.reduce((value, phrase) => (' ' + value + ' ').replaceAll(' ' + normalized(phrase) + ' ', ' ').trim(), text)
+  const available = ['available', 'उपलब्ध', 'upalabdh'].some(phrase => contains(positiveText, phrase))
+  if (available && /available (?:next|from|tomorrow|after)|उपलब्ध (?:कल|उद्या|पासून)/iu.test(positiveText)) return 'unknown'
+  return hasBusy === available ? 'unknown' : available ? 'available' : 'busy'
+}
 export function parseWorkerProfile(input: string, locale: Language = 'en'): Extraction<WorkerDraft> {
   const s = digits(input)
-  const name = s.match(/\bmy name is\s+([\p{L}\p{M}][\p{L}\p{M} '\-]*?)(?=[.!\n,]|\s+and\b|$)/iu)?.[1]
-    ?? s.match(/मेरा नाम\s+([\p{L}\p{M} ]+?)\s+है/u)?.[1]
-    ?? s.match(/माझे नाव\s+([\p{L}\p{M} ]+?)\s+आहे/u)?.[1]
+  const names = [
+    /\bmy name is\s+([\p{L}\p{M}][\p{L}\p{M} '\-]*?)(?=[.!।\n,;]|\s+and\b|$)/giu,
+    /मेरा नाम\s+([\p{L}\p{M} ]+?)\s+है/gu,
+    /माझे नाव\s+([\p{L}\p{M} ]+?)\s+आहे/gu,
+    /\b(?:mera naam|majhe naav|maze nav)\s+([\p{L}\p{M} '\-]+?)\s+(?:hai|aahe|ahe)\b/giu,
+  ]
+  const candidates = unique(names.flatMap(pattern => [...s.matchAll(pattern)].map(match => tidy(match[1]))))
   const skills = detectSkills(s)
-  const hasExperience = /\bexperience\b|अनुभव/iu.test(s)
-  const years = hasExperience ? [...new Set([...s.matchAll(/(?:^|[^\d.-])(\d+(?:\.\d+)?)\s*(?:years?\b|साल|वर्ष)/giu)]
-    .map(match => Number(match[1])))] : []
-  const fields = { name: tidy(name ?? ''), trade: detectTrade(skills), city: detectCity(s), skills,
-    experienceYears: years.length === 1 && Number.isFinite(years[0]) ? years[0] : null, language: locale }
+  const fields = { name: candidates.length === 1 ? candidates[0] : '', trade: detectTrade(skills), city: detectCity(s), skills,
+    experienceYears: readExperience(s), language: locale, availability: readAvailability(s) }
   return { fields, missing: requiredMissing(fields), reasons: skills.length ? ['Skills came from recognised words in the text.'] : [] }
 }
 export function parseBudget(input: string): number | null {
@@ -154,22 +209,45 @@ export function parseBudget(input: string): number | null {
   const value = Number(match[1].replaceAll(',', '')) * (unit === 'k' ? 1000 : unit ? 100000 : 1)
   return Number.isFinite(value) ? value : null
 }
+function readDuration(input: string) {
+  const withIdioms = input.replace(/\b(?:a couple of weeks|a fortnight)\b/giu, '2 weeks')
+  const unit = 'days?|weeks?|months?|hours?|दिन|दिवस|आठवडे|सप्ताह|हफ्ते|महिने|महीने|din|divas|hafte'
+  const re = new RegExp(String.raw`(?:^|[^\p{L}\p{M}\p{N}.-])(${quantity})\s*(${unit})(?![\p{L}\p{M}])`, 'giu')
+  if (new RegExp(String.raw`${quantity}\s*(?:[-–]|to)\s*${quantity}\s*(?:${unit})(?![\p{L}\p{M}])`, 'iu').test(withIdioms)) return ''
+  const values = unique([...withIdioms.matchAll(re)].map(match => toNumber(match[1]) + ' ' + match[2].toLowerCase()))
+  return values.length === 1 ? values[0] : ''
+}
+function readJobBudget(input: string): [number | null, number | null] {
+  const amount = String.raw`(?:₹|rs\.?|inr)?\s*\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:lakh|lac|लाख|k\b))?`
+  const labels = [...input.matchAll(/(?:\bbudget\b|बजट|बजेट|अंदाजपत्रक)\s*[:=]?\s*/giu)]
+  const candidates: [number | null, number | null][] = []
+  for (const label of labels) {
+    const range = input.slice(label.index + label[0].length).match(new RegExp(String.raw`^(${amount})(?:\s*(?:–|—|-|to)\s*(${amount}))?`, 'iu'))
+    if (!range) return [null, null]
+    const [, lower, upper] = range
+    const suffix = upper?.match(/(k|lakh|lac|लाख)$/iu)?.[1]
+    const first = parseBudget(suffix && /^\d+(?:\.\d+)?$/.test(lower) ? lower + suffix : lower)
+    const second = upper ? parseBudget(upper) : first
+    if (first === null || second === null || first > second) return [null, null]
+    candidates.push([first, second])
+  }
+  if (!labels.length) {
+    for (const match of input.matchAll(new RegExp(String.raw`(?:^|[^-\d])((?:₹|rs\.?\s+|inr\s+)${amount})`, 'giu'))) {
+      const value = parseBudget(match[1])
+      candidates.push([value, value])
+    }
+  }
+  const [first] = candidates
+  return first && candidates.every(value => value[0] === first[0] && value[1] === first[1]) ? first : [null, null]
+}
 export function parseJob(input: string, _locale: Language = 'en'): Extraction<JobDraft> {
   const s = digits(input)
   const requiredSkills = detectSkills(s)
   const trade = detectTrade(requiredSkills)
-  const amount = '(?:₹|rs\\.?|inr)?\\s*\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?(?:\\s*(?:lakh|lac|लाख|k\\b))?'
-  const labelled = s.match(new RegExp('(?:budget|बजट|बजेट|अंदाजपत्रक)\\s*[:=]?\\s*(' + amount + ')(?:\\s*(?:–|—|-|to)\\s*(' + amount + '))?', 'iu'))
-  const currency = s.match(new RegExp('(?:₹|rs\\.?\\s+|inr\\s+)' + amount, 'iu'))
-  const upperUnit = labelled?.[2]?.match(/(k|lakh|lac|लाख)$/iu)?.[1]
-  const lower = labelled?.[1]
-  const first = parseBudget(lower && upperUnit && /^\d+(?:\.\d+)?$/.test(lower) ?
-    lower + upperUnit : lower ?? currency?.[0] ?? '')
-  const second = labelled?.[2] ? parseBudget(labelled[2]) : first
+  const [budgetMin, budgetMax] = readJobBudget(s)
   const fields = { title: trade ? trade + ' needed' : '', description: input.trim(), trade, city: detectCity(s),
-    requiredSkills, budgetMin: first, budgetMax: second,
-    duration: s.match(/\b\d+\s*(?:days?\b|weeks?\b|months?\b|hours?\b|दिन|दिवस|आठवडे|महिने)/iu)?.[0] ?? '' }
-  return { fields, missing: requiredMissing(fields), reasons: requiredSkills.length ? ['Required skills came from recognised words in the brief.'] : [] }
+    requiredSkills, budgetMin, budgetMax, duration: readDuration(s) }
+  return { fields, missing: requiredMissing(fields), reasons: requiredSkills.length ? ['Required skills came from recognised words in the brief. Review them against the work described.'] : [] }
 }
 export function suggestPortfolioTags(item: { title: string; description: string; filename: string; trade: string }) {
   const tradeSkill = tradeSkills[trades.indexOf(item.trade)]
@@ -182,6 +260,7 @@ export function checkFairWork(job: JobDraft) {
   const warnings: string[] = []
   if (job.budgetMin === null || job.budgetMax === null) warnings.push('Budget is missing or incomplete.')
   if (!job.paymentTerms.trim()) warnings.push('Payment schedule is missing.')
+  if (!job.requiredSkills.some(skill => normalizeSkill(skill))) warnings.push('Add the skills required for this work.')
   if (!job.duration.trim()) warnings.push('Work duration is unclear.')
   if (hazardTradeConflict(job)) warnings.push('The trade and safety-critical skills conflict. Update the job before hiring.')
   if (hazardous(job) && !job.safetyNotes.trim()) warnings.push('Safety terms are missing for potentially hazardous work.')
@@ -220,7 +299,7 @@ export function match(worker: Worker, job: JobDraft) {
   const skillCoverage = required.length ? matched.length / required.length : 0
   const points = { skills: Math.round(50 * skillCoverage), trade: sameTrade ? 20 : compatible ? 10 : 0,
     city: city ? 15 : 0, availability: worker.availability === 'available' ? 15 : 0 }
-  return { worker, score: Object.values(points).reduce((a, b) => a + b, 0), skillCoverage, matched, missing, points,
+  return { worker, relevant: compatible || matched.length > 0, score: Object.values(points).reduce((a, b) => a + b, 0), skillCoverage, matched, missing, points,
     blocked: hazardTradeConflict(job) || (hazardous(job) && !sameTrade), incomplete: !required.length }
 }
 export type Match = ReturnType<typeof match>
@@ -233,7 +312,7 @@ export function explainMatch(result: Match) {
   ]
 }
 export const rank = (workers: Worker[], job: JobDraft) => workers.map(worker => match(worker, job))
-  .filter(result => !result.blocked).sort((a, b) => b.score - a.score || b.skillCoverage - a.skillCoverage || a.worker.id.localeCompare(b.worker.id))
+  .filter(result => !result.blocked).sort((a, b) => Number(b.relevant) - Number(a.relevant) || b.score - a.score || b.skillCoverage - a.skillCoverage || a.worker.id.localeCompare(b.worker.id))
 export interface Assistance {
   parseWorkerProfile: typeof parseWorkerProfile
   parseJob: typeof parseJob

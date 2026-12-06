@@ -1,6 +1,6 @@
 {
-  "total": 30,
-  "passed": 27,
+  "total": 44,
+  "passed": 42,
   "cases": [
     {
       "id": "P01",
@@ -124,12 +124,12 @@
         "name": "Zoya",
         "trade": "Plumber",
         "city": "Mumbai",
-        "experienceYears": null,
+        "experienceYears": 5,
         "skills": [
           "Plumbing"
         ]
       },
-      "passed": false
+      "passed": true
     },
     {
       "id": "P06",
@@ -148,13 +148,13 @@
       "observed": {
         "name": "Arun",
         "trade": "Painter",
-        "city": "",
+        "city": "Thane",
         "experienceYears": null,
         "skills": [
           "Painting"
         ]
       },
-      "passed": false
+      "passed": true
     },
     {
       "id": "J01",
@@ -318,9 +318,9 @@
         ],
         "budgetMin": null,
         "budgetMax": null,
-        "duration": ""
+        "duration": "2 weeks"
       },
-      "passed": false
+      "passed": true
     },
     {
       "id": "M01",
@@ -603,6 +603,252 @@
       "tier": "supported",
       "observed": 0,
       "passed": true
+    },
+    {
+      "id": "H01",
+      "category": "Profile extraction",
+      "input": "Mera naam Kavita hai. Pune mein bijli ka kaam. chaar saal ka anubhav. Available nahi.",
+      "expected": {
+        "name": "Kavita",
+        "trade": "Electrician",
+        "city": "Pune",
+        "experienceYears": 4,
+        "skills": [
+          "Electrical work"
+        ],
+        "availability": "busy"
+      },
+      "tier": "holdout",
+      "observed": {
+        "name": "Kavita",
+        "trade": "Electrician",
+        "city": "Pune",
+        "experienceYears": 4,
+        "skills": [
+          "Electrical work"
+        ],
+        "availability": "busy"
+      },
+      "passed": true
+    },
+    {
+      "id": "H02",
+      "category": "Profile extraction",
+      "input": "Majhe naav Sujata aahe. Kolhapur madhye gavandi. don varshe anubhav.",
+      "expected": {
+        "name": "Sujata",
+        "trade": "Mason",
+        "city": "Kolhapur",
+        "experienceYears": 2,
+        "skills": [
+          "Masonry"
+        ]
+      },
+      "tier": "holdout",
+      "observed": {
+        "name": "Sujata",
+        "trade": "Mason",
+        "city": "Kolhapur",
+        "experienceYears": 2,
+        "skills": [
+          "Masonry"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "H03",
+      "category": "Profile extraction",
+      "input": "Conflicting experience and availability stay unresolved",
+      "expected": {
+        "years": null,
+        "availability": "unknown"
+      },
+      "tier": "holdout",
+      "observed": {
+        "years": null,
+        "availability": "unknown"
+      },
+      "passed": true
+    },
+    {
+      "id": "H04",
+      "category": "Profile extraction",
+      "input": "Unsupported city (Satara) left for review",
+      "expected": "",
+      "tier": "holdout",
+      "observed": "",
+      "passed": true
+    },
+    {
+      "id": "H05",
+      "category": "Job extraction",
+      "input": "Plumber in Navi Mumbai for three days, budget Rs 6,000.",
+      "expected": {
+        "trade": "Plumber",
+        "city": "Navi Mumbai",
+        "requiredSkills": [
+          "Plumbing"
+        ],
+        "budgetMin": 6000,
+        "budgetMax": 6000,
+        "duration": "3 days"
+      },
+      "tier": "holdout",
+      "observed": {
+        "trade": "Plumber",
+        "city": "Navi Mumbai",
+        "requiredSkills": [
+          "Plumbing"
+        ],
+        "budgetMin": 6000,
+        "budgetMax": 6000,
+        "duration": "3 days"
+      },
+      "passed": true
+    },
+    {
+      "id": "H06",
+      "category": "Job extraction",
+      "input": "Conflicting budget clauses and duration range",
+      "expected": [
+        null,
+        null,
+        ""
+      ],
+      "tier": "holdout",
+      "observed": [
+        null,
+        null,
+        ""
+      ],
+      "passed": true
+    },
+    {
+      "id": "H07",
+      "category": "Job extraction",
+      "input": "Negative budget must not extract positive currency fallback",
+      "expected": [
+        null,
+        null
+      ],
+      "tier": "holdout",
+      "observed": [
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "H08",
+      "category": "Job extraction",
+      "input": "पुण्यात रंगकाम, बजेट १२k, तीन दिवस",
+      "expected": {
+        "trade": "Painter",
+        "city": "Pune",
+        "requiredSkills": [
+          "Painting"
+        ],
+        "budgetMin": 12000,
+        "budgetMax": 12000,
+        "duration": "3 दिवस"
+      },
+      "tier": "holdout",
+      "observed": {
+        "trade": "Painter",
+        "city": "Pune",
+        "requiredSkills": [
+          "Painting"
+        ],
+        "budgetMin": 12000,
+        "budgetMax": 12000,
+        "duration": "3 दिवस"
+      },
+      "passed": true
+    },
+    {
+      "id": "H09",
+      "category": "Worker matching",
+      "input": "Relevant worker with no skill listed outranks unrelated local available worker",
+      "expected": [
+        "KS-001",
+        "KS-003"
+      ],
+      "tier": "holdout",
+      "observed": [
+        "KS-001",
+        "KS-003"
+      ],
+      "passed": true
+    },
+    {
+      "id": "H10",
+      "category": "Passport privacy",
+      "input": "Revoking live profile visibility blocks later HTML and JSON exports but does not rewrite an existing file",
+      "expected": [
+        null,
+        null,
+        "Ramesh"
+      ],
+      "tier": "holdout",
+      "observed": [
+        null,
+        null,
+        "Ramesh"
+      ],
+      "passed": true
+    },
+    {
+      "id": "H11",
+      "category": "Storage and validation",
+      "input": "Corrupt mixed-type job skill list recovers instead of crashing recommendation",
+      "expected": [
+        true,
+        true
+      ],
+      "tier": "holdout",
+      "observed": [
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "H12",
+      "category": "Storage and validation",
+      "input": "Passport library rejects image-only data, wrong format and nonfinite experience values",
+      "expected": [
+        true,
+        true,
+        true
+      ],
+      "tier": "holdout",
+      "observed": [
+        true,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "H13",
+      "category": "Profile extraction",
+      "input": "My name is Amir. I have twenty-five years of experience in plumbing in Nagpur.",
+      "expected": 25,
+      "tier": "exploratory",
+      "observed": null,
+      "passed": false,
+      "failure": "The curated experience lexicon does not compose hyphenated numbers."
+    },
+    {
+      "id": "H14",
+      "category": "Job extraction",
+      "input": "Painter in Thane. Budget around twelve thousand rupees.",
+      "expected": 12000,
+      "tier": "exploratory",
+      "observed": null,
+      "passed": false,
+      "failure": "Budget parsing supports numeric amounts and suffixes, with manual review for word amounts."
     }
   ]
 }

@@ -4,9 +4,24 @@
 
 From Hunar to Identity. From Identity to Opportunity.
 
+**[Open the live Vercel demo](https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/)**
+Built by **Shardul Chaudhar** for **PromptWars × HackAegis × DYPTC 2026**.
+
+[![Live demo on Vercel](https://img.shields.io/badge/Demo-Vercel-172b32)](https://kaam-setu-ai-by-shardul-chaudhar.vercel.app/)
+![React](https://img.shields.io/badge/React-19-126255)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-126255)
+![Vite](https://img.shields.io/badge/Vite-7-126255)
+![Credential-free prototype](https://img.shields.io/badge/Runtime-Credential--free-126255)
+
+> KAAM-SETU AI is a functional interactive prototype. Core workflows operate locally, while LLM-based and computer-vision capabilities are simulated. Data remains browser-local unless explicitly exported. Optional browser dictation may use a speech service.
+
 KAAM-SETU AI is a credential-free workforce prototype for skilled workers who rely on referrals and the households or contractors who hire them. A worker can describe their work in their own words, review a suggested profile, and decide what to share in a portable skill passport. A customer can post a job, see why candidates match, and complete a simulated hiring workflow.
 
 **Vertical** Social Impact, Workforce Technology, Employment and Skill Digitization.
+
+**Stack** React, TypeScript, Vite, React Router, Lucide, QRCode React, localStorage and Vitest.
+
+[Research](docs/research-and-references.md) · [Ecosystem comparison](docs/competitor-analysis.md) · [Five-minute demo](docs/demo-script.md) · [Judge Q&A](docs/judge-qa.md)
 
 ![KAAM-SETU landing page with worker and customer entry points](app-screenshots/01-landing.png)
 
@@ -17,7 +32,7 @@ KAAM-SETU AI is a credential-free workforce prototype for skilled workers who re
 | Worker-controlled identity | The worker edits suggested fields, controls public visibility and optional fields, and explicitly consents to each export. |
 | Portable skill passport | Print the in-app passport, share an offline HTML copy, or transfer a text-only JSON copy to a read-only passport library on another device. |
 | Evidence provenance | Profiles distinguish worker claims, unverified portfolio attachments and fictional demo confirmation. Exports exclude confirmation and verification states. |
-| Explainable, newcomer-friendly matching | The score uses skills (50%), trade (20%), city (15%) and availability (15%). Experience, name and evidence do not affect suitability. |
+| Explainable, newcomer-friendly matching | The score uses skills (50%), trade (20%), city (15%) and availability (15%). Relevant candidates rank first. Experience, name and evidence do not affect suitability. |
 | Fair-work safeguards | Job forms flag missing budget, payment, duration and safety terms. Hazardous trade conflicts block applications and hiring. |
 
 [Innovation comparison](docs/innovation-comparison.md)
@@ -75,8 +90,8 @@ npm run build
 npm audit
 ```
 
-- **51 automated tests passed.** The benchmark matched the expected output for **27 of 30 cases (90%)**, including every supported case. The exploratory failures cover spelled-out experience, a city outside the curated vocabulary, and a colloquial duration.
-- Local Chrome checks exercised the worker-to-hiring workflow and the passport download, import, print, and offline flows. Type checking, production build and dependency audit passed.
+- **63 automated tests passed.** The final benchmark matched **42 of 44 cases (95.5%)**. The original cohort improved from 27/30 to 30/30. Remaining exploratory misses cover a compound number word in experience and a budget written in words.
+- Local Chrome checks and a smoke test of the existing Vercel deployment exercised the worker-to-hiring workflow and the passport download, import, print, and offline flows. Type checking, production build and dependency audit passed.
 - The benchmark is a small synthetic sample. Raw inputs, expected and observed results, methodology, and failure analysis are available in the [benchmark report](docs/benchmark.md) and [test notes](docs/testing.md).
 
 ## Privacy and limitations
@@ -87,4 +102,4 @@ npm audit
 - Hindi and Marathi cover selected labels and curated extraction patterns. Optional speech depends on the browser and may use its vendor’s speech service.
 - Hazard checks flag conflicts in the demo taxonomy. They do not establish qualifications, safety or legal compliance.
 
-[Problem analysis](docs/problem-analysis.md) · [Solution decisions](docs/solution.md) · [Limitations and roadmap](docs/limitations.md) · [Prompt log](docs/prompt-log.md) · [Submission checklist](docs/submission.md)
+[Evaluation evidence](docs/evaluation-evidence.md) · [Impact and feasibility](docs/impact-and-feasibility.md) · [Production roadmap](docs/production-roadmap.md) · [Problem analysis](docs/problem-analysis.md) · [Solution decisions](docs/solution.md) · [Limitations and roadmap](docs/limitations.md) · [Prompt log](docs/prompt-log.md) · [Submission checklist](docs/submission.md)

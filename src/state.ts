@@ -29,7 +29,7 @@ export function seed(): State {
     schemaVersion: 1, role: 'worker', language: 'en', activeWorkerId: 'KS-001', activeCustomerId: 'studio',
     workers: people.map(([name, trade, city, skills, experienceYears], index) => ({
       ...emptyWorker(), id: 'KS-' + String(index + 1).padStart(3, '0'), name, trade, city, skills: [...skills],
-      experienceYears, syntheticVerification: index === 7 || undefined, consent: true, availability: index === 6 ? 'busy' : index === 5 ? 'unknown' : 'available',
+      experienceYears, consent: true, availability: index === 6 ? 'busy' : index === 5 ? 'unknown' : 'available',
       workType: 'Project-based', createdAt: date,
     })),
     portfolios: [{ id: 'portfolio-kitchen', workerId: 'KS-001', title: 'Modular kitchen installation', trade: 'Carpenter',
@@ -179,16 +179,27 @@ export function restore(storage: StorageAccess) {
     return { state: seed(), warning: 'Saved data could not be read. The demo has opened with sample records.' }
   }
 }
+const string = (value: unknown) => typeof value === 'string'
+const list = (value: unknown) => Array.isArray(value) && value.every(string)
+const numericOrNull = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value))
+const validDate = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value))
 function validState(data: State) {
   return data?.schemaVersion === 1 && ['en', 'hi', 'mr'].includes(data.language) && ['worker', 'customer'].includes(data.role)
-    && Array.isArray(data.workers) && data.workers.every(w => typeof w.id === 'string' && typeof w.name === 'string' &&
-      typeof w.city === 'string' && Array.isArray(w.skills) && !!w.publicFields)
+    && Array.isArray(data.workers) && data.workers.every(w => w && [w.id, w.name, w.city, w.trade, w.bio, w.workType].every(string)
+      && list(w.skills) && numericOrNull(w.experienceYears) && numericOrNull(w.expectedWage)
+      && ['available', 'busy', 'unknown'].includes(w.availability) && ['en', 'hi', 'mr'].includes(w.language)
+      && typeof w.consent === 'boolean' && w.publicFields
+      && [w.publicFields.experience, w.publicFields.bio, w.publicFields.portfolio].every(value => typeof value === 'boolean'))
     && data.workers.some(w => w.id === data.activeWorkerId)
-    && Array.isArray(data.customers) && data.customers.some(c => c.id === data.activeCustomerId)
-    && Array.isArray(data.jobs) && data.jobs.every(j => typeof j.title === 'string' && Array.isArray(j.requiredSkills))
-    && Array.isArray(data.portfolios) && data.portfolios.every(p => Array.isArray(p.skills))
-    && Array.isArray(data.applications) && data.applications.every(a => ['applied', 'withdrawn', 'shortlisted', 'hired', 'rejected'].includes(a.status))
-    && Array.isArray(data.confirmations)
+    && Array.isArray(data.customers) && data.customers.every(c => c && [c.id, c.displayName, c.city].every(string))
+    && data.customers.some(c => c.id === data.activeCustomerId)
+    && Array.isArray(data.jobs) && data.jobs.every(j => j && [j.id, j.customerId, j.title, j.trade, j.city, j.description, j.duration, j.paymentTerms, j.safetyNotes].every(string)
+      && list(j.requiredSkills) && numericOrNull(j.budgetMin) && numericOrNull(j.budgetMax) && ['open', 'hired', 'completed', 'closed'].includes(j.status))
+    && Array.isArray(data.portfolios) && data.portfolios.every(p => p && [p.id, p.workerId, p.title, p.trade, p.description, p.before, p.after].every(string)
+      && list(p.skills) && (p.projectDate === '' || validDate(p.projectDate)))
+    && Array.isArray(data.applications) && data.applications.every(a => a && [a.id, a.jobId, a.workerId, a.createdAt].every(string)
+      && validDate(a.updatedAt) && ['applied', 'withdrawn', 'shortlisted', 'hired', 'rejected'].includes(a.status))
+    && Array.isArray(data.confirmations) && data.confirmations.every(c => c && [c.id, c.jobId, c.workerId, c.customerId, c.note].every(string) && validDate(c.confirmedAt))
 }
 export function persist(storage: StorageAccess, state: State) {
   storage.setItem(storageKey, JSON.stringify(state))

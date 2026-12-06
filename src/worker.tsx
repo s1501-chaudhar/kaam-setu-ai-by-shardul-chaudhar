@@ -67,6 +67,8 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
   const [skills, setSkills] = useState(draft.skills.join(', '))
   const [error, setError] = useState('')
   const [reason, setReason] = useState('')
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (onboarding && stage === 1) reviewHeading.current?.focus() }, [onboarding, stage])
   const set = <K extends keyof WorkerDraft>(key: K, value: WorkerDraft[K]) => setDraft(current => ({ ...current, [key]: value }))
   function extract() {
     if (!text.trim()) { setError('Describe your work, use the sample, or enter details manually.'); return }
@@ -96,7 +98,7 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
       dispatch({ type: 'worker', id: onboarding ? 'KS-' + newId() : active.id, draft: edited })
       navigate(onboarding ? '/worker/dashboard' : '/worker/passport', { state: onboarding ? { onboarding: true } : undefined })
     }}>
-      <h2>{t.review}</h2>{reason && <p className="notice">{reason}</p>}
+      <h2 ref={reviewHeading} tabIndex={-1}>{t.review}</h2>{reason && <p className="notice">{reason}</p>}
       <div className="grid two fields">
         <Field label={t.name}><input required maxLength={80} value={draft.name} onChange={e => set('name', e.target.value)}/></Field>
         <Field label={t.trade}><TradeSelect required value={draft.trade} onChange={value => set('trade', value)}/></Field>
@@ -110,7 +112,7 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
         <Field label="Preferred language"><select value={draft.language} onChange={e => set('language', e.target.value as Language)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></Field>
       </div>
       <Field label="Short bio"><textarea rows={3} maxLength={350} value={draft.bio} onChange={e => set('bio', e.target.value)}/></Field>
-      <fieldset><legend>Public visibility</legend><p className="quiet">Sharing displays name, trade, city, skills and availability in discovery. Wage, work preference and language stay private.</p>
+      <fieldset><legend>Public visibility</legend><p className="quiet">Sharing displays name, trade, city, skills and availability in discovery. Wage, work preference and language stay private. Keep phone numbers and other personal information out of your name, bio and portfolio.</p>
         <label className="check"><input type="checkbox" checked={draft.consent} onChange={e => set('consent', e.target.checked)}/>{t.consent}</label>
         {(['experience', 'bio', 'portfolio'] as const).map(key => <label className="check" key={key}>
           <input type="checkbox" checked={draft.publicFields[key]} onChange={e => set('publicFields', { ...draft.publicFields, [key]: e.target.checked })}/> Show {key === 'portfolio' ? 'portfolio and demo confirmations' : key}
@@ -129,7 +131,7 @@ export function WorkerDashboard() {
   const applications = state.applications.filter(a => a.workerId === worker.id)
   const portfolioCount = state.portfolios.filter(p => p.workerId === worker.id).length
   const jobs = state.jobs.filter(j => j.status === 'open').map(job => ({ job, result: match(worker, job) }))
-    .filter(({ result }) => !result.blocked && (result.matched.length || result.points.trade))
+    .filter(({ result }) => !result.blocked && result.relevant)
     .sort((a, b) => b.result.score - a.result.score || b.result.skillCoverage - a.result.skillCoverage || a.job.id.localeCompare(b.job.id)).slice(0, 3)
   const invitations = applications.filter(a => a.status === 'shortlisted' || a.status === 'hired')
   return <>
@@ -270,7 +272,7 @@ export function WorkerJobs() {
   const [city, setCity] = useState('')
   const rows = state.jobs.map(job => ({ job, result: match(worker, job),
     application: state.applications.find(a => a.jobId === job.id && a.workerId === worker.id) }))
-    .filter(({ job, result, application }) => (filter === 'mine' ? application : job.status === 'open' && (filter !== 'match' || (!result.blocked && (result.points.trade || result.matched.length))))
+    .filter(({ job, result, application }) => (filter === 'mine' ? application : job.status === 'open' && (filter !== 'match' || (!result.blocked && result.relevant)))
       && (!trade || trade === job.trade) && (!city || job.city.toLowerCase().includes(city.trim().toLowerCase())))
     .sort((a, b) => b.result.score - a.result.score || b.result.skillCoverage - a.result.skillCoverage || a.job.id.localeCompare(b.job.id))
   return <>

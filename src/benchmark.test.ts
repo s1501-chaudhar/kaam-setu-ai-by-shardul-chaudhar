@@ -120,15 +120,70 @@ const cases = [
     } }),
   fixture('V08', 'Passport privacy', 'Saved snapshot removal releases a library slot', 0,
     () => update(update(state, { type: 'savePassport', id: 'copy', snapshot }), { type: 'removePassport', id: 'copy' }).passportLibrary?.length),
+  fixture('H01', 'Profile extraction', 'Mera naam Kavita hai. Pune mein bijli ka kaam. chaar saal ka anubhav. Available nahi.',
+    { name: 'Kavita', trade: 'Electrician', city: 'Pune', experienceYears: 4, skills: ['Electrical work'], availability: 'busy' },
+    () => {
+      const input = 'Mera naam Kavita hai. Pune mein bijli ka kaam. chaar saal ka anubhav. Available nahi.'
+      return { ...profile(input, 'hi'), availability: parseWorkerProfile(input, 'hi').fields.availability }
+    }, 'holdout'),
+  fixture('H02', 'Profile extraction', 'Majhe naav Sujata aahe. Kolhapur madhye gavandi. don varshe anubhav.',
+    { name: 'Sujata', trade: 'Mason', city: 'Kolhapur', experienceYears: 2, skills: ['Masonry'] },
+    () => profile('Majhe naav Sujata aahe. Kolhapur madhye gavandi. don varshe anubhav.', 'mr'), 'holdout'),
+  fixture('H03', 'Profile extraction', 'Conflicting experience and availability stay unresolved',
+    { years: null, availability: 'unknown' }, () => {
+      const fields = parseWorkerProfile('5 years of experience. 7 years of experience. Currently busy, also available.').fields
+      return { years: fields.experienceYears, availability: fields.availability }
+    }, 'holdout'),
+  fixture('H04', 'Profile extraction', 'Unsupported city (Satara) left for review', '',
+    () => profile('Painter in Satara', 'en').city, 'holdout'),
+  fixture('H05', 'Job extraction', 'Plumber in Navi Mumbai for three days, budget Rs 6,000.',
+    { trade: 'Plumber', city: 'Navi Mumbai', requiredSkills: ['Plumbing'], budgetMin: 6000, budgetMax: 6000, duration: '3 days' },
+    () => brief('Plumber in Navi Mumbai for three days, budget Rs 6,000.', 'en'), 'holdout'),
+  fixture('H06', 'Job extraction', 'Conflicting budget clauses and duration range', [null, null, ''],
+    () => { const job = brief('Painter, budget ₹7,000; budget ₹9,000; 3–4 days.', 'en'); return [job.budgetMin, job.budgetMax, job.duration] }, 'holdout'),
+  fixture('H07', 'Job extraction', 'Negative budget must not extract positive currency fallback', [null, null],
+    () => { const job = brief('Welder, budget -₹5,000', 'en'); return [job.budgetMin, job.budgetMax] }, 'holdout'),
+  fixture('H08', 'Job extraction', 'पुण्यात रंगकाम, बजेट १२k, तीन दिवस',
+    { trade: 'Painter', city: 'Pune', requiredSkills: ['Painting'], budgetMin: 12000, budgetMax: 12000, duration: '3 दिवस' },
+    () => brief('पुण्यात रंगकाम, बजेट १२k, तीन दिवस', 'mr'), 'holdout'),
+  fixture('H09', 'Worker matching', 'Relevant worker with no skill listed outranks unrelated local available worker', ['KS-001', 'KS-003'],
+    () => rank([{ ...plumber, city: kitchen.city }, { ...carpenter, city: 'Nagpur', skills: [], availability: 'unknown' }], kitchen)
+      .map(result => result.worker.id), 'holdout'),
+  fixture('H10', 'Passport privacy', 'Revoking live profile visibility blocks later HTML and JSON exports but does not rewrite an existing file',
+    [null, null, 'Ramesh'], () => {
+      const next = update(state, { type: 'worker', id: carpenter.id, draft: { ...carpenter, consent: false } })
+      return [createSnapshot(next.workers[0], next.portfolios, true), renderPassportHtml(next.workers[0], next.portfolios, true), snapshot.profile.name]
+    }, 'holdout'),
+  fixture('H11', 'Storage and validation', 'Corrupt mixed-type job skill list recovers instead of crashing recommendation',
+    [true, true], () => {
+      const bad = { ...state, jobs: [{ ...kitchen, requiredSkills: [null] }] }
+      const result = restore({ getItem: () => JSON.stringify(bad), setItem: () => {} })
+      return [!!result.warning, result.state.jobs[0].requiredSkills.every(skill => typeof skill === 'string')]
+    }, 'holdout'),
+  fixture('H12', 'Storage and validation', 'Passport library rejects image-only data, wrong format and nonfinite experience values',
+    [true, true, true], () => [
+      rejected(JSON.stringify({ after: 'data:image/jpeg;base64,AAAA' })),
+      rejected(JSON.stringify({ ...snapshot, format: 'other' })),
+      rejected(JSON.stringify({ ...snapshot, profile: { ...snapshot.profile, experienceYears: -2 } })),
+    ], 'holdout'),
+  fixture('H13', 'Profile extraction', 'My name is Amir. I have twenty-five years of experience in plumbing in Nagpur.',
+    25, () => profile('My name is Amir. I have twenty-five years of experience in plumbing in Nagpur.', 'en').experienceYears, 'exploratory'),
+  fixture('H14', 'Job extraction', 'Painter in Thane. Budget around twelve thousand rupees.', 12000,
+    () => brief('Painter in Thane. Budget around twelve thousand rupees.', 'en').budgetMin, 'exploratory'),
 ]
 
 const results = cases.map(({ run, ...item }) => {
   const observed = run()
-  return { ...item, observed, passed: JSON.stringify(observed) === JSON.stringify(item.expected) }
+  const passed = JSON.stringify(observed) === JSON.stringify(item.expected)
+  const knownGaps: Record<string, string> = {
+    H13: 'The curated experience lexicon does not compose hyphenated numbers.',
+    H14: 'Budget parsing supports numeric amounts and suffixes, with manual review for word amounts.',
+  }
+  return { ...item, observed, passed, ...(!passed ? { failure: knownGaps[item.id] ?? 'Observed output differs from the labeled fixture.' } : {}) }
 })
 
 describe('KAAM-SETU benchmark', () => {
-  for (const item of results.filter(item => item.tier === 'supported')) {
+  for (const item of results.filter(item => item.tier !== 'exploratory')) {
     test(item.id + ' ' + item.input, () => expect(item.observed).toEqual(item.expected))
   }
   test('reports supported and exploratory observations', () => {
