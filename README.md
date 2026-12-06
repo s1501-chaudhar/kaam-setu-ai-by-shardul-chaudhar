@@ -20,6 +20,12 @@ The assistant uses the selected language and the worker or job description to su
 
 ## Run locally
 
+### Windows double-click launcher
+
+Install Node.js 22.12 or a newer supported release with npm. Extract or clone the full project, then double-click [Run-KAAM-SETU.bat](Run-KAAM-SETU.bat). It calls [setup.ps1](setup.ps1), installs dependencies from the lockfile when needed, starts the app locally, and opens your default browser. The first dependency install needs internet access. Keep the launcher window open while using the app and press **Ctrl+C** to stop it.
+
+### Run from a terminal
+
 Use Node.js 20.19+, 22.12+, or a newer supported version, and npm.
 
 ```sh
