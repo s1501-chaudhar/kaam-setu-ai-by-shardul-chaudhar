@@ -1,0 +1,167 @@
+import { emptyWorker, emptyJob, normalizeCity, tidy, validateWorker, validateJob, match } from './domain'
+import type { State, WorkerDraft, PortfolioDraft, JobDraft, Language, Role, ApplicationStatus } from './domain'
+
+const date = '2026-12-06T00:00:00.000Z'
+const people: [string, string, string, string[], number | null][] = [
+  ['Ramesh', 'Carpenter', 'Nashik', ['Carpentry', 'Modular kitchen'], 12],
+  ['Asha', 'Electrician', 'Pune', ['Electrical work', 'Wiring'], 7],
+  ['Imran', 'Plumber', 'Mumbai', ['Plumbing', 'Pipe repair'], 9],
+  ['Kavita', 'Painter', 'Nashik', ['Painting', 'Wall finishing'], 5],
+  ['Salim', 'Welder', 'Pune', ['Welding', 'Fabrication'], 8],
+  ['Meera', 'Carpenter', 'Nashik', ['Carpentry', 'Modular kitchen'], null],
+  ['Vijay', 'Carpenter', 'Mumbai', ['Carpentry'], 4],
+  ['Farida', 'Mason', 'Pune', ['Masonry', 'Tiling'], 10],
+  ['Ganesh', 'Construction labourer', 'Mumbai', ['Construction'], 6],
+  ['Jyoti', 'Furniture craftsperson', 'Nashik', ['Furniture making', 'Carpentry'], 3],
+]
+const jobs: [string, string, string, string[], number | null][] = [
+  ['Fit a modular kitchen', 'Carpenter', 'Nashik', ['Carpentry', 'Modular kitchen'], 50000],
+  ['Repair a leaking supply pipe', 'Plumber', 'Mumbai', ['Plumbing', 'Pipe repair'], 5800],
+  ['Repaint a one-bedroom flat', 'Painter', 'Nashik', ['Painting', 'Wall finishing'], 15500],
+  ['Upgrade workshop wiring', 'Electrician', 'Pune', ['Wiring', 'Electrical work'], null],
+  ['Lay tiles in a shopfront', 'Mason', 'Pune', ['Masonry', 'Tiling'], 22000],
+  ['Fabricate a metal gate', 'Welder', 'Pune', ['Welding', 'Fabrication'], 18500],
+]
+export function seed(): State {
+  return {
+    schemaVersion: 1, role: 'worker', language: 'en', activeWorkerId: 'KS-001', activeCustomerId: 'studio',
+    workers: people.map(([name, trade, city, skills, experienceYears], index) => ({
+      ...emptyWorker(), id: 'KS-' + String(index + 1).padStart(3, '0'), name, trade, city, skills: [...skills],
+      experienceYears, syntheticVerification: index === 7 || undefined, consent: true, availability: index === 6 ? 'busy' : index === 5 ? 'unknown' : 'available',
+      workType: 'Project-based', createdAt: date,
+    })),
+    portfolios: [{ id: 'portfolio-kitchen', workerId: 'KS-001', title: 'Modular kitchen installation', trade: 'Carpenter',
+      description: 'Cabinet fitting and worktop installation for a sample apartment in Nashik.',
+      projectDate: '2026-11-18', skills: ['Modular kitchen', 'Carpentry'], before: '', after: '/work-sample.svg', createdAt: date }],
+    jobs: jobs.map(([title, trade, city, requiredSkills, budget], index) => ({
+      ...emptyJob(), id: 'job-' + (index + 1), customerId: index % 2 ? 'works' : 'studio', title,
+      trade, city, requiredSkills: [...requiredSkills], budgetMin: budget, budgetMax: budget, status: 'open',
+      description: title + ' for a fictional local project.', duration: budget ? '7 days' : '',
+      paymentTerms: budget ? '50% on start, balance on completion' : '',
+      safetyNotes: trade === 'Welder' ? 'Site induction and protective equipment required.' : '', createdAt: date,
+    })),
+    applications: [], confirmations: [],
+    customers: [{ id: 'studio', displayName: 'Sahyadri Studio', city: 'Nashik' }, { id: 'works', displayName: 'Konkan Works', city: 'Pune' }],
+  }
+}
+const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
+type Action =
+  | { type: 'role'; role: Role }
+  | { type: 'language'; language: Language }
+  | { type: 'persona'; role: Role; id: string }
+  | { type: 'worker'; id: string; draft: WorkerDraft }
+  | { type: 'portfolio'; id: string; draft: PortfolioDraft }
+  | { type: 'removePortfolio'; id: string }
+  | { type: 'job'; id: string; draft: JobDraft }
+  | { type: 'apply' | 'withdraw' | 'close' | 'complete'; id: string }
+  | { type: 'shortlist' | 'hire'; id: string; applicationId: string }
+  | { type: 'reset' }
+export type { Action }
+export const newId = uid
+export function update(state: State, action: Action, now = new Date().toISOString()): State {
+  switch (action.type) {
+    case 'reset': return seed()
+    case 'role': return { ...state, role: action.role }
+    case 'language': return { ...state, language: action.language }
+    case 'persona':
+      if (action.role === 'worker' && state.workers.some(w => w.id === action.id)) return { ...state, activeWorkerId: action.id }
+      if (action.role === 'customer' && state.customers.some(c => c.id === action.id)) return { ...state, activeCustomerId: action.id }
+      return state
+    case 'worker': {
+      const existing = state.workers.find(w => w.id === action.id)
+      if (validateWorker(action.draft) || (existing && existing.id !== state.activeWorkerId)) return state
+      const worker = { ...action.draft, name: tidy(action.draft.name), city: normalizeCity(action.draft.city),
+        id: action.id, syntheticVerification: undefined, createdAt: existing?.createdAt ?? now }
+      return { ...state, role: 'worker', activeWorkerId: worker.id,
+        workers: existing ? state.workers.map(w => w.id === worker.id ? worker : w) : [...state.workers, worker] }
+    }
+    case 'portfolio': {
+      const workerId = state.activeWorkerId
+      const existing = state.portfolios.find(item => item.id === action.id)
+      if (!action.draft.title.trim() || !action.draft.description.trim() || (existing && existing.workerId !== workerId)) return state
+      const item = { ...action.draft, id: action.id, workerId, createdAt: existing?.createdAt ?? now }
+      return { ...state, portfolios: existing ? state.portfolios.map(p => p.id === item.id ? item : p) : [...state.portfolios, item] }
+    }
+    case 'removePortfolio':
+      return { ...state, portfolios: state.portfolios.filter(p => p.id !== action.id || p.workerId !== state.activeWorkerId) }
+    case 'job': {
+      const existing = state.jobs.find(j => j.id === action.id)
+      if (validateJob(action.draft) || (existing && (existing.customerId !== state.activeCustomerId || existing.status !== 'open'))) return state
+      const job = { ...action.draft, city: normalizeCity(action.draft.city), id: action.id, customerId: state.activeCustomerId,
+        createdAt: existing?.createdAt ?? now, status: 'open' as const }
+      return { ...state, jobs: existing ? state.jobs.map(j => j.id === job.id ? job : j) : [...state.jobs, job] }
+    }
+    default: {
+      const job = state.jobs.find(j => j.id === action.id)
+      if (!job) return state
+      if (action.type === 'apply' || action.type === 'withdraw') {
+        if (job.status !== 'open') return state
+        const worker = state.workers.find(w => w.id === state.activeWorkerId)
+        if (!worker) return state
+        const existing = state.applications.find(a => a.workerId === worker.id && a.jobId === job.id)
+        if (!existing && action.type === 'apply' && !match(worker, job).blocked) {
+          return { ...state, applications: [...state.applications, { id: uid(), jobId: job.id,
+            workerId: worker.id, status: 'applied', createdAt: now, updatedAt: now }] }
+        }
+        if (!existing) return state
+        const canWithdraw = action.type === 'withdraw' && ['applied', 'shortlisted'].includes(existing.status)
+        const canReapply = action.type === 'apply' && existing.status === 'withdrawn' && !match(worker, job).blocked
+        if (!canWithdraw && !canReapply) return state
+        return { ...state, applications: state.applications.map(a => a.id === existing.id ?
+          { ...a, status: canWithdraw ? 'withdrawn' : 'applied', updatedAt: now } : a) }
+      }
+      if (job.customerId !== state.activeCustomerId) return state
+      if (action.type === 'complete' && job.status === 'hired' && job.hiredWorkerId) {
+        return { ...state, jobs: state.jobs.map(j => j.id === job.id ? { ...j, status: 'completed' } : j),
+          confirmations: [...state.confirmations, { id: uid(), jobId: job.id, workerId: job.hiredWorkerId, customerId: job.customerId,
+            confirmedAt: now, note: 'Customer marked this fictional job as completed.' }] }
+      }
+      if (job.status !== 'open') return state
+      const application = 'applicationId' in action ? state.applications.find(a => a.id === action.applicationId && a.jobId === job.id) : undefined
+      if (action.type === 'shortlist' && application?.status === 'applied') {
+        return { ...state, applications: state.applications.map(a => a.id === application.id ? { ...a, status: 'shortlisted', updatedAt: now } : a) }
+      }
+      const hiring = action.type === 'hire' && application?.status === 'shortlisted'
+      if (hiring) {
+        const candidate = state.workers.find(w => w.id === application.workerId)
+        if (!candidate || match(candidate, job).blocked) return state
+      }
+      if (action.type !== 'close' && !hiring) return state
+      return { ...state,
+        jobs: state.jobs.map(j => j.id === job.id ? { ...j, status: hiring ? 'hired' : 'closed', hiredWorkerId: hiring ? application.workerId : undefined } : j),
+        applications: state.applications.map(a => {
+          if (a.jobId !== job.id || !['applied', 'shortlisted'].includes(a.status)) return a
+          const status: ApplicationStatus = hiring && a.id === application.id ? 'hired' : 'rejected'
+          return { ...a, status, updatedAt: now }
+        }),
+      }
+    }
+  }
+}
+export const storageKey = 'kaam-setu:v1'
+type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>
+export function restore(storage: StorageAccess) {
+  try {
+    const raw = storage.getItem(storageKey)
+    if (!raw) return { state: seed(), warning: '' }
+    const data = JSON.parse(raw) as State
+    if (!validState(data)) throw Error('Unexpected state')
+    return { state: data, warning: '' }
+  } catch {
+    return { state: seed(), warning: 'Saved data could not be read. The demo has opened with sample records.' }
+  }
+}
+function validState(data: State) {
+  return data?.schemaVersion === 1 && ['en', 'hi', 'mr'].includes(data.language) && ['worker', 'customer'].includes(data.role)
+    && Array.isArray(data.workers) && data.workers.every(w => typeof w.id === 'string' && typeof w.name === 'string' &&
+      typeof w.city === 'string' && Array.isArray(w.skills) && !!w.publicFields)
+    && data.workers.some(w => w.id === data.activeWorkerId)
+    && Array.isArray(data.customers) && data.customers.some(c => c.id === data.activeCustomerId)
+    && Array.isArray(data.jobs) && data.jobs.every(j => typeof j.title === 'string' && Array.isArray(j.requiredSkills))
+    && Array.isArray(data.portfolios) && data.portfolios.every(p => Array.isArray(p.skills))
+    && Array.isArray(data.applications) && data.applications.every(a => ['applied', 'withdrawn', 'shortlisted', 'hired', 'rejected'].includes(a.status))
+    && Array.isArray(data.confirmations)
+}
+export function persist(storage: StorageAccess, state: State) {
+  storage.setItem(storageKey, JSON.stringify(state))
+}
