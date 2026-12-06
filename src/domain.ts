@@ -1,3 +1,5 @@
+import type { SavedPassport } from './passport'
+
 export type Language = 'en' | 'hi' | 'mr'
 export type Availability = 'available' | 'busy' | 'unknown'
 export type Role = 'worker' | 'customer'
@@ -69,6 +71,7 @@ export interface State {
   jobs: Job[]
   applications: Application[]
   confirmations: Confirmation[]
+  passportLibrary?: SavedPassport[]
   customers: { id: string; displayName: string; city: string }[]
   activeWorkerId: string
   activeCustomerId: string
@@ -77,7 +80,7 @@ export interface State {
 }
 export const trades = ['Carpenter', 'Plumber', 'Electrician', 'Painter', 'Mason', 'Welder', 'Construction labourer', 'Furniture craftsperson']
 const aliases: Record<string, string[]> = {
-  Carpentry: ['carpenter', 'carpentry', 'बढ़ई', 'बढई', 'सुतार', 'सुतारकाम'],
+  Carpentry: ['carpenter', 'carpentry', 'बढ़ई', 'बढई', 'सुतार', 'सुतारकाम', 'सुतारकामाचा', 'सुतारकामासाठी'],
   Plumbing: ['plumber', 'plumbing', 'प्लंबर', 'नलसाजी'],
   'Electrical work': ['electrician', 'electrical work', 'electrical', 'इलेक्ट्रीशियन', 'वीज काम'],
   Painting: ['painting', 'painter', 'पेंटर', 'रंगकाम'],
@@ -158,7 +161,10 @@ export function parseJob(input: string, _locale: Language = 'en'): Extraction<Jo
   const amount = '(?:₹|rs\\.?|inr)?\\s*\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?(?:\\s*(?:lakh|lac|लाख|k\\b))?'
   const labelled = s.match(new RegExp('(?:budget|बजट|बजेट|अंदाजपत्रक)\\s*[:=]?\\s*(' + amount + ')(?:\\s*(?:–|—|-|to)\\s*(' + amount + '))?', 'iu'))
   const currency = s.match(new RegExp('(?:₹|rs\\.?\\s+|inr\\s+)' + amount, 'iu'))
-  const first = parseBudget(labelled?.[1] ?? currency?.[0] ?? '')
+  const upperUnit = labelled?.[2]?.match(/(k|lakh|lac|लाख)$/iu)?.[1]
+  const lower = labelled?.[1]
+  const first = parseBudget(lower && upperUnit && /^\d+(?:\.\d+)?$/.test(lower) ?
+    lower + upperUnit : lower ?? currency?.[0] ?? '')
   const second = labelled?.[2] ? parseBudget(labelled[2]) : first
   const fields = { title: trade ? trade + ' needed' : '', description: input.trim(), trade, city: detectCity(s),
     requiredSkills, budgetMin: first, budgetMax: second,
@@ -177,11 +183,19 @@ export function checkFairWork(job: JobDraft) {
   if (job.budgetMin === null || job.budgetMax === null) warnings.push('Budget is missing or incomplete.')
   if (!job.paymentTerms.trim()) warnings.push('Payment schedule is missing.')
   if (!job.duration.trim()) warnings.push('Work duration is unclear.')
+  if (hazardTradeConflict(job)) warnings.push('The trade and safety-critical skills conflict. Update the job before hiring.')
   if (hazardous(job) && !job.safetyNotes.trim()) warnings.push('Safety terms are missing for potentially hazardous work.')
   return warnings
 }
-const hazardous = (job: JobDraft) => ['Electrician', 'Welder', 'Construction labourer'].includes(job.trade) ||
-  job.requiredSkills.map(normalizeSkill).some(skill => ['Wiring', 'Electrical work', 'Welding', 'Construction'].includes(skill))
+const safetyTrades = new Map([
+  ['Wiring', 'Electrician'], ['Electrical work', 'Electrician'],
+  ['Welding', 'Welder'], ['Construction', 'Construction labourer'],
+])
+function safetySkillTrades(job: JobDraft) {
+  return job.requiredSkills.flatMap(skill => safetyTrades.get(normalizeSkill(skill)) ?? [])
+}
+const hazardous = (job: JobDraft) => [...safetyTrades.values()].includes(job.trade) || safetySkillTrades(job).length > 0
+const hazardTradeConflict = (job: JobDraft) => safetySkillTrades(job).some(trade => trade !== job.trade)
 export const validNumber = (n: number | null) => n === null || (Number.isFinite(n) && n >= 0)
 export function validateWorker(w: WorkerDraft) {
   if (!w.name.trim() || !trades.includes(w.trade) || !w.city.trim()) return 'Enter a name, trade and city.'
@@ -207,7 +221,7 @@ export function match(worker: Worker, job: JobDraft) {
   const points = { skills: Math.round(50 * skillCoverage), trade: sameTrade ? 20 : compatible ? 10 : 0,
     city: city ? 15 : 0, availability: worker.availability === 'available' ? 15 : 0 }
   return { worker, score: Object.values(points).reduce((a, b) => a + b, 0), skillCoverage, matched, missing, points,
-    blocked: hazardous(job) && !sameTrade, incomplete: !required.length }
+    blocked: hazardTradeConflict(job) || (hazardous(job) && !sameTrade), incomplete: !required.length }
 }
 export type Match = ReturnType<typeof match>
 export function explainMatch(result: Match) {

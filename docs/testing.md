@@ -23,3 +23,21 @@ Chrome used the installed browser with a temporary Playwright Core driver outsid
 6. Deny microphone permission on a compatible browser and continue using typed text. Use a browser setting or development-tools override to block localStorage. Verify the session warning and seeded fallback on reload.
 7. Use Tab and Shift+Tab through header and forms. Open a confirmation with Enter, close it with Escape, and verify a cancelled action leaves the record intact.
 8. Check mobile widths, readability and wrapping. Reset and confirm the original records are restored.
+
+## Passport and benchmark increment
+
+Executed on 6 December 2026.
+
+| Check | Observed result |
+| --- | --- |
+| `npm test` | 2 files and 51 tests passed, including every supported benchmark case. |
+| `npm run benchmark` | 27 of 30 exact matches. The generated JSON matches the saved result fixture. See the [benchmark methodology and failures](benchmark.md). |
+| `npm run typecheck`, `npm run build` | Both completed. Vite produced 367.69 kB of JavaScript (116.29 kB gzip) and 12.85 kB of CSS (3.91 kB gzip). The existing React Router module-directive warnings did not prevent a successful build. |
+| `npm audit` | 0 reported vulnerabilities at audit time. |
+| Production bundle in local Chrome | Passed 60 no-overflow checks across 15 routes at 320, 390, 768 and 1440 px. Served under a repository-shaped subpath and loaded hash routes directly. A header overflow at 320 px was found and fixed. |
+| Portable passport in local Chrome | Confirmed export consent gates, JSON and HTML downloads, isolated offline HTML with embedded image and zero HTTP requests, and generated print PDFs for the app and HTML file. |
+| Import in local Chrome | Malformed file handling, preview without writes, discard, explicit save, persistence after reload, removal, isolation from worker records and revoked public access passed. Verified keyboard focus returns to the file control after save and Escape cancels the delete dialog. |
+| Automated accessibility scan | axe-core found 0 WCAG 2.0/2.1 A/AA violations across landing, onboarding, profile, worker passport, discovery, new job and passport import screens. |
+| Existing browser flow | Onboarding, project upload, discovery, application, shortlist, hire, completion, reload and reset passed again. Simulated microphone denial and unavailable storage still showed fallback feedback. |
+
+Chrome and axe-core ran from a temporary local driver. These checks do not constitute full WCAG conformance or Windows, live speech, screen reader, or physical QR testing. GitHub Pages was exercised locally under a matching subpath. Running the cloud workflow remains a separate deployment step.

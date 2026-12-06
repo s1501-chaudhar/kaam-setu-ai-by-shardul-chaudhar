@@ -1,3 +1,5 @@
+import { passportLibraryLimit, readSnapshot } from './passport'
+import type { SavedPassport } from './passport'
 import { emptyWorker, emptyJob, normalizeCity, tidy, validateWorker, validateJob, match } from './domain'
 import type { State, WorkerDraft, PortfolioDraft, JobDraft, Language, Role, ApplicationStatus } from './domain'
 
@@ -55,12 +57,24 @@ type Action =
   | { type: 'job'; id: string; draft: JobDraft }
   | { type: 'apply' | 'withdraw' | 'close' | 'complete'; id: string }
   | { type: 'shortlist' | 'hire'; id: string; applicationId: string }
+  | { type: 'savePassport'; id: string; snapshot: unknown }
+  | { type: 'removePassport'; id: string }
   | { type: 'reset' }
 export type { Action }
 export const newId = uid
 export function update(state: State, action: Action, now = new Date().toISOString()): State {
   switch (action.type) {
     case 'reset': return seed()
+    case 'savePassport': {
+      const library = state.passportLibrary ?? []
+      if (library.length >= passportLibraryLimit || library.some(entry => entry.id === action.id)) return state
+      try {
+        const snapshot = readSnapshot(action.snapshot)
+        return { ...state, passportLibrary: [...library, { id: action.id, snapshot }] }
+      } catch { return state }
+    }
+    case 'removePassport':
+      return { ...state, passportLibrary: (state.passportLibrary ?? []).filter(entry => entry.id !== action.id) }
     case 'role': return { ...state, role: action.role }
     case 'language': return { ...state, language: action.language }
     case 'persona':
@@ -146,7 +160,21 @@ export function restore(storage: StorageAccess) {
     if (!raw) return { state: seed(), warning: '' }
     const data = JSON.parse(raw) as State
     if (!validState(data)) throw Error('Unexpected state')
-    return { state: data, warning: '' }
+    const passportLibrary: SavedPassport[] = []
+    let warning = ''
+    if (data.passportLibrary !== undefined) {
+      if (!Array.isArray(data.passportLibrary) || data.passportLibrary.length > passportLibraryLimit) {
+        warning = 'The saved passport library could not be read. Other demo records were preserved.'
+      } else {
+        for (const item of data.passportLibrary) {
+          try {
+            if (typeof item.id !== 'string' || !item.id || passportLibrary.some(entry => entry.id === item.id)) throw Error()
+            passportLibrary.push({ id: item.id, snapshot: readSnapshot(item.snapshot) })
+          } catch { warning = 'An invalid saved passport was skipped. Other demo records were preserved.' }
+        }
+      }
+    }
+    return { state: data.passportLibrary === undefined ? data : { ...data, passportLibrary }, warning }
   } catch {
     return { state: seed(), warning: 'Saved data could not be read. The demo has opened with sample records.' }
   }

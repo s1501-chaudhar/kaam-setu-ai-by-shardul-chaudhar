@@ -6,6 +6,7 @@ import { Provider, Shell, useStore } from './app'
 import { Landing, Demo, NotFound, Passport } from './public'
 import { Profile, PortfolioPage, WorkerDashboard, WorkerJobs } from './worker'
 import { CustomerDashboard, Discover, JobEditor, JobDetail } from './customer'
+import { PassportLibrary } from './passport-ui'
 import './style.css'
 
 function Pages() {
@@ -22,6 +23,7 @@ function Pages() {
     <Route path="/customer/discover" element={<Discover />} />
     <Route path="/customer/jobs/new" element={<JobEditor key={state.activeCustomerId} />} />
     <Route path="/customer/jobs/:id" element={<JobDetail />} />
+    <Route path="/passports/import" element={<PassportLibrary />} />
     <Route path="/passport/:workerId" element={<Passport publicView />} />
     <Route path="/demo" element={<Demo />} />
     <Route path="/about" element={<Demo />} />

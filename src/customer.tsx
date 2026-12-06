@@ -10,7 +10,7 @@ import { FairWork, JobFacts, MatchDetails, TradeSelect } from './work-ui'
 
 function evidence(state: State, worker: Worker) {
   if (!worker.publicFields.portfolio) return 'Claimed by worker'
-  if (worker.syntheticVerification) return 'Independently verified · synthetic sample'
+  if (worker.syntheticVerification) return 'Simulated verification · fictional fixture'
   if (state.confirmations.some(c => c.workerId === worker.id)) return 'Customer-confirmed (demo)'
   if (state.portfolios.some(p => p.workerId === worker.id && (p.before || p.after))) return 'Portfolio attached · unverified'
   return 'Claimed by worker'
@@ -175,7 +175,7 @@ export function JobDetail() {
           {worker.consent && <MatchDetails result={fit}/>}
           <div className="actions">{job.status === 'open' && a.status === 'applied' && <button className="button secondary" onClick={() => dispatch({ type: 'shortlist', id: job.id, applicationId: a.id })}>Shortlist</button>}
             {job.status === 'open' && a.status === 'shortlisted' && (fit.blocked ?
-              <p className="notice warn">Hiring unavailable because this potentially hazardous job requires the same trade.</p> :
+              <p className="notice warn">Hiring unavailable. Review the job’s safety-critical trade and skills.</p> :
               <Confirm label="Hire worker" title="Hire this applicant?" description="Other pending applications will be rejected and this posting will stop accepting applications." onConfirm={() => dispatch({ type: 'hire', id: job.id, applicationId: a.id })}/>)}</div>
         </article>
       })}</div> : <Empty title="No applications yet" text="Switch to a worker persona and apply from Find jobs."/>}

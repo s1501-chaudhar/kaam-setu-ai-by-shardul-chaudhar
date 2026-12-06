@@ -93,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <a className="skip" href="#main" onClick={event => { event.preventDefault(); main.current?.focus() }}>Skip to content</a>
     <header className="top"><div className="top-inner">
       <Brand />
-      <div className="top-actions"><NavLink className="top-link" to="/demo"><CircleHelp size={17} /> Demo guide</NavLink>
+      <div className="top-actions"><NavLink className="top-link" to="/demo" aria-label="Demo guide"><CircleHelp size={17} /> Demo guide</NavLink>
         <label className="language"><Languages size={17}/><span className="sr">Language</span>
           <select aria-label="Language" value={state.language} onChange={event => dispatch({ type: 'language', language: event.target.value as Language })}>
             <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
@@ -136,10 +136,11 @@ export function Field({ label, children }: { label: string; children: ReactEleme
 }
 export function Confirm({ label, title, description, onConfirm, danger }: { label: string; title: string; description: string; onConfirm: () => void; danger?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const id = useId()
   return <>
     <button type="button" className="button secondary" onClick={() => dialog.current?.showModal()}>{label}</button>
-    <dialog ref={dialog} aria-label={title}>
-      <h2>{title}</h2><p>{description}</p>
+    <dialog ref={dialog} aria-labelledby={id + '-title'} aria-describedby={id + '-description'}>
+      <h2 id={id + '-title'}>{title}</h2><p id={id + '-description'}>{description}</p>
       <div className="actions"><button className="button secondary" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
         <button className={danger ? 'button danger' : 'button'} onClick={() => { dialog.current?.close(); onConfirm() }}>{label}</button></div>
     </dialog>

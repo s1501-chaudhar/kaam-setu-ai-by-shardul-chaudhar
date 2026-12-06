@@ -1,3 +1,4 @@
+import sampleIllustration from './assets/work-sample.svg'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, FolderOpen, IdCard, ImagePlus, Mic, Plus, Sparkles } from 'lucide-react'
@@ -236,10 +237,10 @@ export function PortfolioPage() {
             event.target.value = ''
             if (file) void upload(side, file)
           }}/></Field>
-          {draft[side] && <><img className="upload-preview" alt={side + ' preview'} src={draft[side] === '/work-sample.svg' ? import.meta.env.BASE_URL + 'work-sample.svg' : draft[side]}/>
+          {draft[side] && <><img className="upload-preview" alt={side + ' preview'} src={draft[side] === '/work-sample.svg' ? sampleIllustration : draft[side]}/>
             <button type="button" className="button secondary" disabled={loading} onClick={() => { set(side, ''); setNames(current => ({ ...current, [side]: '' })) }}>Remove {side} photo</button></>}
         </div>)}</div>
-        <p className="quiet">Suggestions use the selected trade, filenames, title and description. Images are not analysed.</p>
+        <p className="quiet">Rule-based suggestions use the selected trade, filenames, title and description. The demo does not analyse images.</p>
         <button className="button secondary" type="button" disabled={loading} onClick={() => {
           setSkills(assistance.suggestPortfolioTags({ ...draft, filename: names.before + ' ' + names.after }).join(', ')); setConfirmed(false)
         }}><Sparkles size={17}/> Suggest tags</button>

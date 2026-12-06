@@ -22,7 +22,7 @@ export function FairWork({ job }: { job: JobDraft }) {
     <ul>{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul><small>For information only. Review terms with the other party.</small></div>
 }
 export function MatchDetails({ result }: { result: Match }) {
-  if (result.blocked) return <p className="notice warn">Application unavailable. This potentially hazardous job requires the same trade. Production hiring would require qualification checks.</p>
+  if (result.blocked) return <p className="notice warn">Application unavailable. This potentially hazardous job needs a compatible worker trade and consistent job skill requirements.</p>
   return <div className="match">
     <p><strong>{result.score}/100</strong> illustrative suitability</p>
     <p>{assistance.explainMatch(result).join(' · ')}</p>
